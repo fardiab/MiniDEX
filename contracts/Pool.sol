@@ -29,7 +29,7 @@ contract Pool is ERC20 {
         return (a.balanceOf(address(this)), b.balanceOf(address(this)));
     }
 
-    // İstifadəçi maksimum məbləğləri seçir. Artıq token hesabında qalır.
+    // Only transfer the amounts needed to match the pool ratio.
     function add(uint maxA, uint maxB, uint minShares) external {
         (uint x, uint y) = reserves();
         uint s = totalSupply();
@@ -58,7 +58,7 @@ contract Pool is ERC20 {
         (uint x, uint y) = reserves();
         if (!sellA) (x, y) = (y, x);
         require(amount > 0 && x > 0 && y > 0 && totalSupply() > 0, "empty");
-        // 0.3% hovuzda qalır. Hesablamaya məbləğin 99.7%-i daxil olur.
+        // The pool keeps 0.3% of the input as a fee.
         uint effective = amount * 997;
         return (effective * y) / (1000 * x + effective);
     }

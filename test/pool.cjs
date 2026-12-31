@@ -12,13 +12,13 @@ describe("MiniDEX", function () {
     for (const t of [a, b])
       await t.connect(trader).approve(pool.target, E("15000"));
   });
-  it("İlkin qiymət və LP payı", async () => {
+  it("starts at 3,000 tUSDT per tETH with no LP shares for the trader", async () => {
     const [x, y] = await pool.reserves();
     assert.equal(y / x, 3000n);
     assert.equal(await pool.balanceOf(trader.address), 0n);
   });
   for (const dir of [true, false])
-    it(dir ? "ETH satışı" : "ETH alışı", async () => {
+    it(dir ? "swaps tETH for tUSDT" : "swaps tUSDT for tETH", async () => {
       const [x, y] = await pool.reserves();
       const amount = dir ? E("1") : E("3000");
       const out = ((dir ? y : x) * 997n) / 10997n;
@@ -29,12 +29,12 @@ describe("MiniDEX", function () {
       assert.equal(v, dir ? y - out : y + amount);
       assert(u * v > x * y);
     });
-  it("Minimum çıxış və balans limiti", async () => {
+  it("rejects swaps below the minimum output and transfers above the available balance", async () => {
     await assert.rejects(pool.swap(true, E("1"), E("3000")), /minimum/);
     await assert.rejects(pool.swap(true, E("6"), 1));
     await assert.rejects(pool.remove(10000, 0, 0));
   });
-  it("Artıq USDT hesabda qalır, LP payı geri alınır", async () => {
+  it("leaves excess tUSDT in the wallet and redeems all LP shares", async () => {
     await pool.add(E("1"), E("4000"), 1);
     const shares = await pool.balanceOf(trader.address);
     assert(shares > 0n);
