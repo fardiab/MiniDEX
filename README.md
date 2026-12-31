@@ -1,46 +1,76 @@
-# MiniDEX — ilk mübadilə
+# MiniDEX
 
-Lokal tədris layihəsi. Test tokenlərinin pul dəyəri yoxdur. Müqavilə auditdən keçməyib. Real aktivlər üçün istifadə etməyin.
+MiniDEX is a local decentralized exchange for exploring how automated market makers work. Swap two ERC-20 test tokens, add liquidity, and watch how each trade changes the pool price and the value of your share.
 
-## Başlatmaq
+The React and TypeScript interface uses ethers.js to call Solidity contracts on an in-memory Hardhat network. The default demo account comes funded, so you can try the exchange without a wallet extension.
 
-Node.js 24 ilə layihə qovluğunda `npm start` işlədin və [MiniDEX](http://127.0.0.1:5173/) səhifəsini açın. İlk quraşdırmada əvvəlcə `npm ci` işlədin. Serveri Ctrl+C ilə dayandırın. Hər başladanda yeni lokal şəbəkə yaranır. Səhifəni yeniləmək şəbəkəni sıfırlamır.
+> **Local demo only.** The contracts are unaudited. Both tokens are simulated assets with no monetary value. Never use real funds or production wallet keys.
 
-## Hovuz haradan gəlir?
+## Run locally
 
-1. `scripts/seed.cjs` iki ERC-20 test tokeni yaradır. Birinci hesab 10 tETH və 30 000 tUSDT yatırır. Buna görə ilkin LP payı tamamilə ona məxsusdur. İkinci hesab sənindir. Balansında 5 tETH və 15 000 tUSDT var.
-2. `contracts/Pool.sol` daxilində `reserves()` müqavilənin faktiki token balanslarını oxuyur. İlkin qiymət 30 000 / 10 = 3 000 tUSDT-dir.
-3. Mübadilə ekranında 1 tETH seç. `quote()` nəticəni hesablayır. Bu mərhələdə balans dəyişmir.
+Use Node.js 24 and npm. From a terminal, run
 
-```text
-Hesaba alınan giriş = 1 × 0,997 = 0,997 tETH
-Çıxış = 30 000 × 0,997 / (10 + 0,997) ≈ 2 719,832682 tUSDT
+```sh
+git clone https://github.com/fardiab/MiniDEX.git
+cd MiniDEX
+npm ci
+npm start
 ```
 
-4. **Swap tokens** düyməsinə bas. `approve` hovuza seçilmiş məbləği götürmək icazəsi verir. `swap` iki tokeni əks istiqamətlərdə köçürür. Nəticə göstəriləndən 0,5%-dən çox aşağı düşərsə, mübadilə baş tutmur.
-5. Hovuzda 11 tETH və təxminən 27 280,167318 tUSDT qalır. Yeni qiymət təxminən 2 480,02 tUSDT-dir. Komissiya hovuzda qaldığı üçün ehtiyatların hasili artır. Son beş mübadilə Swap hadisələrindən oxunur.
+Open [MiniDEX](http://127.0.0.1:5173/) in your browser. The startup script compiles the contracts, starts Hardhat, deploys the tokens and pool, seeds the balances, and starts Vite.
 
-## Özün likvidlik ver
+| Starting balances | tETH | tUSDT |
+| --- | ---: | ---: |
+| Liquidity pool | 10 | 30,000 |
+| Demo account | 5 | 15,000 |
 
-İlkin vəziyyətdə **Add liquidity** bölməsində 1 tETH və 3 000 tUSDT yatır. İndi hovuzun təxminən 9,09%-i sənindir (1 / 11). LP tokeni bu payı göstərir. **Remove liquidity** hər iki ehtiyatdan payına düşən miqdarı qaytarır. Arada mübadilə baş veribsə, qaytarılan token miqdarları dəyişə bilər.
+Press **Ctrl+C** to stop both servers. Restarting creates a fresh blockchain. Reloading the browser keeps the current balances.
 
-## Texniki qeydlər
+## Try a swap
 
-- React və TypeScript kodu `src/main.tsx` faylındadır. Demo hesabını Hardhat imzalayır.
-- MetaMask istəyə bağlıdır. Yalnız ayrıca test hesabı və lokal RPC `http://127.0.0.1:8545` (chain ID 31337) istifadə edin. Yeni hesabda lokal gas üçün ETH və test tokenləri ayrıca tələb olunur. Demo balansı avtomatik köçürülmür. Hesabı dəyişdikdə yenidən qoşulun.
-- `npm test` müqaviləni ayrıca müvəqqəti şəbəkədə yoxlayır. `npm run build` müqavilələri, TypeScript və Vite yığımını yoxlayır. Demo işləmək üçün lokal RPC tələb edir.
+In **Swap**, enter **1 tETH**. The initial spot price is 3,000 tUSDT per tETH, but the quote is approximately **2,719.83 tUSDT**. The trade changes the reserve ratio, and the pool retains a 0.3% fee.
 
-## Layihənin strukturu
+The pool uses a constant-product formula. For a trade with input reserve `x` and output reserve `y`, only 99.7% of the input counts toward the quote.
 
-| Fayl | Təyinatı |
+```text
+effective input = 1 × 0.997 = 0.997 tETH
+output          = y × effective input / (x + effective input)
+                = 30,000 × 0.997 / (10 + 0.997)
+                ≈ 2,719.832682 tUSDT
+```
+
+Select **Swap tokens**. The interface requests token approval and submits the swap with a 0.5% slippage tolerance. If the output falls below the minimum, the swap reverts.
+
+The pool now holds 11 tETH and approximately 27,280.17 tUSDT. The new spot price is about 2,480.02 tUSDT per tETH. **Recent swaps** shows the five latest trades from contract events.
+
+## Provide liquidity
+
+Start with a fresh pool. In **Add liquidity**, deposit 1 tETH and 3,000 tUSDT. You now own about **9.09%** of the pool. LP tokens represent that share. If your deposits do not match the current reserve ratio, the unused tokens stay in your account.
+
+Use **Remove liquidity** to redeem your entire share of both reserves. Try swapping between deposit and withdrawal to see how the token amounts change.
+
+## Project map
+
+| File | Responsibility |
 | --- | --- |
-| `contracts/TestToken.sol` | Hər iki test tokeninin ERC-20 müqaviləsi |
-| `contracts/Pool.sol` | Ehtiyatlar, qiymət hesabı, mübadilə və LP payları |
-| `scripts/start.cjs` | Lokal Hardhat və Vite serverlərini başladır |
-| `scripts/seed.cjs` | Müqavilələri yerləşdirir, ilkin balansları və hovuzu yaradır |
-| `src/chain.ts` | Ethers vasitəsilə lokal şəbəkə və pul kisəsi bağlantısı |
-| `src/main.tsx` | React ekranı, əməliyyatlar və tarixçə |
-| `src/style.css` | İnterfeysin görünüşü |
-| `test/pool.cjs` | Müqavilə testləri |
+| [Pool.sol](contracts/Pool.sol) | Quotes, swaps, reserves, LP shares and withdrawals |
+| [TestToken.sol](contracts/TestToken.sol) | OpenZeppelin ERC-20 implementation used for both test assets |
+| [start.cjs](scripts/start.cjs) | Local RPC and Vite servers, generated contract addresses |
+| [seed.cjs](scripts/seed.cjs) | Contract deployment, initial liquidity and demo balances |
+| [chain.ts](src/chain.ts) | Provider, signer and contract connections |
+| [main.tsx](src/main.tsx) | Trading interface, balances and swap history |
+| [pool.cjs](test/pool.cjs) | Contract tests for pricing, swaps, limits and liquidity |
 
-`npm run format` mənbə kodunu Prettier ilə formatlayır. `npm start` müqavilələrin ünvanlarını `public/local.json` faylına yazır. Bu fayl, paket qovluğu, yığım nəticələri, keş və lokal giriş məlumatları Git-ə daxil edilmir. Eyni paket versiyalarını quraşdırmaq üçün `package-lock.json` repozitoriyada saxlanılır.
+## Development
+
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run contract tests on an isolated Hardhat network |
+| `npm run build` | Compile contracts, check TypeScript and bundle the frontend |
+| `npm run format` | Format the source files with Prettier |
+
+The frontend needs a running local RPC and the addresses generated in `public/local.json` by `npm start`. The static build alone cannot run the exchange.
+
+### Optional MetaMask connection
+
+Use a dedicated test account on the local network at `http://127.0.0.1:8545` with chain ID `31337`. A separate account needs local ETH for gas and test tokens for trading. The demo account's balances do not transfer automatically.
