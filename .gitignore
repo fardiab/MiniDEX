@@ -1,0 +1,26 @@
+# Dependencies and generated files
+node_modules/
+dist/
+artifacts/
+cache/
+coverage/
+coverage.json
+*.tsbuildinfo
+/public/local.json
+
+# Local credentials and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+.npmrc
+secrets/
+keystore/
+
+# Editor, OS and logs
+.DS_Store
+.idea/
+.vscode/
+*.log

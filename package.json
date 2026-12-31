@@ -1,0 +1,28 @@
+{
+  "name": "minidex",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.4.0",
+    "ethers": "^6.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "scripts": {
+    "start": "hardhat compile && node scripts/start.cjs",
+    "test": "hardhat test",
+    "build": "hardhat compile && tsc && vite build",
+    "format": "prettier --plugin=prettier-plugin-solidity --write src contracts scripts test *.cjs package.json tsconfig.json index.html"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "prettier-plugin-solidity": "^1.4.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "hardhat": "^2.28.6",
+    "solc": "0.8.28",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "description": "A local constant-product exchange for learning Solidity and React"
+}
